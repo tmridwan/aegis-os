@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aegis OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================ TOKENS */
+:root{
+  --display:'Space Grotesk',sans-serif;
+  --body:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --accent:#2438e8;            /* single cobalt — used only for intent */
+  --accent-ink:#ffffff;
+  --r:13px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+[data-theme="light"]{
+  --bg:#fbfbf9; --panel:#ffffff; --raise:#ffffff;
+  --ink:#0b0b0c; --ink-2:#54545b; --ink-3:#8a8a92;
+  --line:rgba(11,11,12,.09); --line-2:rgba(11,11,12,.05);
+  --accent-soft:rgba(36,56,232,.08);
+  --shadow:0 1px 2px rgba(11,11,12,.04),0 8px 30px rgba(11,11,12,.06);
+  --glass:rgba(255,255,255,.7);
+}
+[data-theme="dark"]{
+  --bg:#0a0a0b; --panel:#0f0f11; --raise:#141417;
+  --ink:#f4f3ef; --ink-2:#a4a4ad; --ink-3:#6c6c75;
+  --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.05);
+  --accent:#5468ff; --accent-soft:rgba(84,104,255,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 40px rgba(0,0,0,.5);
+  --glass:rgba(16,16,18,.7);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--body);background:var(--bg);color:var(--ink);
+  -webkit-font-smoothing:antialiased;letter-spacing:-.011em;
+  transition:background .4s var(--ease),color .4s var(--ease);
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+::selection{background:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);
+  border-radius:5px;padding:2px 6px;color:var(--ink-3)}
+
+/* ============================================================ SHELL */
+.shell{display:grid;grid-template-columns:230px 1fr;height:100vh;overflow:hidden}
+
+/* ---------- rail ---------- */
+.rail{
+  border-right:1px solid var(--line);padding:22px 14px;
+  display:flex;flex-direction:column;gap:6px;overflow-y:auto;
+  background:linear-gradient(180deg,var(--panel),transparent);
+}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.brand-mark{width:22px;height:22px;border-radius:6px;position:relative;
+  background:var(--ink);overflow:hidden}
+.brand-mark::after{content:"";position:absolute;inset:0;
+  background:var(--accent);clip-path:polygon(0 55%,100% 0,100% 100%,0 100%)}
+.brand-name{font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:-.03em}
+.rail-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.16em;
+  color:var(--ink-3);padding:14px 8px 6px;font-weight:600}
+.rail-item{display:flex;align-items:center;gap:11px;padding:8px 9px;border-radius:9px;
+  color:var(--ink-2);font-size:13.5px;transition:.14s var(--ease);width:100%;text-align:left}
+.rail-item:hover{background:var(--line-2);color:var(--ink)}
+.rail-item.on{background:var(--accent-soft);color:var(--ink)}
+.rail-item.on .dot{background:var(--accent)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none;transition:.14s}
+.rail-foot{margin-top:auto;display:flex;gap:8px;padding-top:14px}
+.mini{flex:1;border:1px solid var(--line);border-radius:9px;padding:8px;
+  font-size:12px;color:var(--ink-2);display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:.14s var(--ease)}
+.mini:hover{border-color:var(--ink-3);color:var(--ink)}
+
+/* ---------- main ---------- */
+.main{overflow-y:auto;position:relative}
+.topbar{position:sticky;top:0;z-index:20;
+  backdrop-filter:blur(18px) saturate(1.4);background:var(--glass);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:18px;padding:14px 30px}
+.spine{
+  flex:1;max-width:680px;display:flex;align-items:center;gap:12px;
+  border:1px solid var(--line);border-radius:11px;padding:11px 15px;
+  font-family:var(--mono);font-size:13px;color:var(--ink-3);
+  background:var(--panel);transition:.18s var(--ease);cursor:text}
+.spine:hover{border-color:var(--ink-3)}
+.spine .chev{color:var(--accent);font-weight:600}
+.spine .caret{width:7px;height:15px;background:var(--accent);
+  margin-left:auto;animation:blink 1.1s steps(2,start) infinite;border-radius:1px}
+@keyframes blink{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+.topbar kbd{margin-left:-4px}
+.tb-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;
+  display:grid;place-items:center;color:var(--ink-2);transition:.14s var(--ease)}
+.tb-btn:hover{border-color:var(--ink-3);color:var(--ink)}
+.avatar{width:34px;height:34px;border-radius:9px;background:var(--ink);
+  color:var(--bg);display:grid;place-items:center;font-family:var(--display);
+  font-weight:600;font-size:13px}
+
+.view{padding:32px 30px 60px;max-width:1180px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.16em;
+  color:var(--accent);font-weight:600;margin-bottom:8px}
+.h-title{font-family:var(--display);font-size:clamp(26px,3vw,34px);
+  font-weight:600;letter-spacing:-.035em;line-height:1.04}
+.h-sub{color:var(--ink-2);font-size:14.5px;margin-top:9px;max-width:60ch;line-height:1.5}
+
+/* ============================================================ HOME SPLIT */
+.split{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;margin-top:30px}
+@media(max-width:960px){.split{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow)}
+.kpi-wrap{padding:22px}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.kpi{background:var(--panel);padding:17px 18px}
+.kpi-l{font-size:12px;color:var(--ink-3)}
+.kpi-v{font-family:var(--display);font-size:26px;font-weight:600;letter-spacing:-.03em;
+  margin:7px 0 5px;font-variant-numeric:tabular-nums}
+.kpi-d{font-size:12px;font-variant-numeric:tabular-nums}
+.up{color:var(--accent)} [data-theme="light"] .down{color:#b4452e}
+[data-theme="dark"] .down{color:#e08a6f}
+.spark{margin-top:20px;width:100%;height:96px;display:block}
+.spark path.line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;
+  stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1.4s var(--ease) .2s forwards}
+.spark path.fill{fill:var(--accent-soft)}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* stream */
+.stream{padding:22px;display:flex;flex-direction:column}
+.stream-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+.stream-h h3{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:-.02em}
+.stream-h span{font-size:12px;color:var(--accent)}
+.feed{display:flex;flex-direction:column;gap:11px}
+.exec{border:1px solid var(--line);border-radius:11px;padding:14px 15px;
+  background:var(--raise);transition:.16s var(--ease)}
+.exec:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.exec-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.tag{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.tag .pip{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.conf{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.exec p{font-size:13.5px;line-height:1.45;margin-bottom:13px}
+.exec-foot{display:flex;justify-content:space-between;align-items:center}
+.time{font-size:11px;color:var(--ink-3);font-family:var(--mono)}
+.acts{display:flex;gap:7px}
+.b-ghost,.b-solid{font-size:12.5px;padding:6px 13px;border-radius:8px;transition:.14s var(--ease)}
+.b-ghost{border:1px solid var(--line);color:var(--ink-2)}
+.b-ghost:hover{background:var(--line-2);color:var(--ink)}
+.b-solid{background:var(--accent);color:var(--accent-ink);font-weight:500}
+.b-solid:hover{filter:brightness(1.07)}
+.done-tag{font-size:12px;color:var(--accent);font-family:var(--mono);text-transform:lowercase}
+
+/* ============================================================ CONNECTORS */
+.grid-co{display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:13px;margin-top:28px}
+.co{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;
+  display:flex;flex-direction:column;gap:13px;transition:.16s var(--ease)}
+.co:hover{border-color:var(--ink-3);transform:translateY(-2px);box-shadow:var(--shadow)}
+.co-top{display:flex;align-items:center;justify-content:space-between}
+.glyph{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+  font-family:var(--display);font-weight:600;font-size:14px;color:#fff;flex:none}
+.co-name{font-size:13.5px;font-weight:550}
+.co-cat{font-size:11px;color:var(--ink-3);margin-top:2px}
+.co-btn{font-size:12px;padding:6px 0;border-radius:8px;border:1px solid var(--line);
+  color:var(--ink-2);transition:.14s var(--ease)}
+.co-btn:hover{border-color:var(--accent);color:var(--accent)}
+.co.linked .co-btn{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:550}
+.co .status{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3)}
+.co.linked .status{color:var(--accent)}
+.co .status .l{width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
+.co.linked .status .l{background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* ============================================================ INBOX */
+.inbox{display:grid;grid-template-columns:1fr;gap:11px;margin-top:26px}
+.msg{display:grid;grid-template-columns:38px 1fr auto;gap:14px;align-items:start;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 16px;
+  transition:.14s var(--ease)}
+.msg:hover{border-color:var(--ink-3)}
+.ch{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+  color:#fff;font-family:var(--display);font-weight:600;font-size:13px;flex:none}
+.msg-body .who{font-size:13.5px;font-weight:550;display:flex;align-items:center;gap:8px}
+.msg-body .via{font-family:var(--mono);font-size:10px;color:var(--ink-3);
+  border:1px solid var(--line);border-radius:5px;padding:1px 5px;text-transform:uppercase}
+.msg-body .txt{font-size:13px;color:var(--ink-2);margin-top:5px;line-height:1.45}
+.msg-body .ai{margin-top:9px;font-size:12.5px;color:var(--ink);
+  border-left:2px solid var(--accent);padding-left:10px;line-height:1.45}
+.msg-body .ai b{color:var(--accent);font-weight:550;font-family:var(--mono);font-size:11px;
+  text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:3px}
+.msg-meta{text-align:right;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
+
+/* ============================================================ MODULES LIST */
+.mod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:26px}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;
+  transition:.16s var(--ease)}
+.mod:hover{border-color:var(--ink-3);transform:translateY(-2px);box-shadow:var(--shadow)}
+.mod h4{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:-.02em;
+  display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.mod h4 .n{font-family:var(--mono);font-size:11px;color:var(--ink-3);font-weight:400}
+.mod p{font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.mod .ai-chip{margin-top:11px;display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:10.5px;color:var(--accent);
+  background:var(--accent-soft);padding:4px 9px;border-radius:6px;text-transform:uppercase;letter-spacing:.05em}
+
+/* ============================================================ PALETTE */
+.overlay{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.42);
+  backdrop-filter:blur(5px);display:none;align-items:flex-start;justify-content:center;padding-top:13vh}
+.overlay.open{display:flex;animation:fade .18s var(--ease)}
+@keyframes fade{from{opacity:0}}
+.palette{width:min(620px,92vw);background:var(--raise);border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 30px 90px rgba(0,0,0,.45);overflow:hidden;
+  animation:rise .22s var(--ease)}
+@keyframes rise{from{transform:translateY(10px);opacity:0}}
+.p-input-wrap{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.p-input-wrap .chev{font-family:var(--mono);color:var(--accent);font-weight:600}
+.p-input{flex:1;border:0;background:none;color:var(--ink);font-family:var(--mono);
+  font-size:15px;outline:none}
+.p-input::placeholder{color:var(--ink-3)}
+.p-list{padding:8px;max-height:46vh;overflow-y:auto}
+.p-group{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--ink-3);
+  padding:10px 12px 5px;font-weight:600}
+.p-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;
+  font-size:13.5px;color:var(--ink-2);width:100%;text-align:left;transition:.1s}
+.p-item:hover,.p-item.sel{background:var(--accent-soft);color:var(--ink)}
+.p-item .ic{font-family:var(--mono);font-size:12px;color:var(--accent);width:18px}
+.p-item .arrow{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+
+/* ============================================================ TOAST */
+.toast{position:fixed;right:26px;bottom:26px;z-index:90;
+  background:var(--raise);border:1px solid var(--line);border-radius:13px;
+  box-shadow:var(--shadow);padding:15px 17px;max-width:330px;display:none;gap:13px;
+  animation:slide .3s var(--ease)}
+.toast.show{display:flex}
+@keyframes slide{from{transform:translateX(20px);opacity:0}}
+.toast .ts-ic{width:30px;height:30px;border-radius:8px;background:var(--accent-soft);
+  color:var(--accent);display:grid;place-items:center;flex:none;font-size:14px}
+.toast .ts-l{font-family:var(--mono);font-size:10px;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--accent)}
+.toast .ts-t{font-size:13px;line-height:1.4;margin-top:4px;color:var(--ink)}
+.toast .ts-x{margin-left:6px;color:var(--ink-3);align-self:flex-start}
+
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:760px){.shell{grid-template-columns:1fr}.rail{display:none}.topbar kbd{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ========================= RAIL ========================= -->
+  <nav class="rail" aria-label="Primary">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Aegis</span>
+    </div>
+
+    <button class="rail-item on" data-view="home"><span class="dot"></span>Command</button>
+    <button class="rail-item" data-view="inbox"><span class="dot"></span>Unified inbox</button>
+    <button class="rail-item" data-view="connectors"><span class="dot"></span>Connectors</button>
+
+    <div class="rail-label">Operate</div>
+    <button class="rail-item" data-view="modules"><span class="dot"></span>Finance &amp; ledger</button>
+    <button class="rail-item" data-view="modules"><span class="dot"></span>Inventory &amp; MRP</button>
+    <button class="rail-item" data-view="modules"><span class="dot"></span>Sales &amp; CRM</button>
+    <button class="rail-item" data-view="modules"><span class="dot"></span>Websites</button>
+    <button class="rail-item" data-view="modules"><span class="dot"></span>People &amp; HR</button>
+    <button class="rail-item" data-view="modules"><span class="dot"></span>Agents</button>
+
+    <div class="rail-foot">
+      <button class="mini" id="theme"><span id="theme-ic">◐</span> Theme</button>
+      <button class="mini" id="open-pal">⌘K</button>
+    </div>
+  </nav>
+
+  <!-- ========================= MAIN ========================= -->
+  <main class="main">
+    <header class="topbar">
+      <button class="spine" id="spine-trigger" aria-label="Open command bar">
+        <span class="chev">›</span>
+        <span>Tell Aegis what to do…</span>
+        <kbd>⌘K</kbd>
+        <span class="caret" aria-hidden="true"></span>
+      </button>
+      <button class="tb-btn" id="theme-2" title="Toggle theme">◐</button>
+      <div class="avatar">S</div>
+    </header>
+
+    <!-- ---------- HOME ---------- -->
+    <section class="view" data-pane="home">
+      <p class="eyebrow">Omni-command · Victory Footwear</p>
+      <h1 class="h-title">Good morning, Siam.</h1>
+      <p class="h-sub">Six agents watched your business overnight. Three actions need a yes from you — everything else is already handled.</p>
+
+      <div class="split">
+        <!-- KPI side -->
+        <div class="card kpi-wrap">
+          <div class="kpi-grid">
+            <div class="kpi"><div class="kpi-l">Cash position</div><div class="kpi-v">৳2.84L</div><div class="kpi-d up">▲ 4.2%</div></div>
+            <div class="kpi"><div class="kpi-l">Open orders</div><div class="kpi-v">1,284</div><div class="kpi-d down">▼ 1.1%</div></div>
+            <div class="kpi"><div class="kpi-l">Stock at risk</div><div class="kpi-v">37 <span style="font-size:14px;color:var(--ink-3)">SKU</span></div><div class="kpi-d down">▼ 12%</div></div>
+            <div class="kpi"><div class="kpi-l">Lead velocity</div><div class="kpi-v">+18%</div><div class="kpi-d up">▲ 6.4%</div></div>
+          </div>
+          <svg class="spark" viewBox="0 0 560 96" preserveAspectRatio="none" role="img" aria-label="Revenue trend rising">
+            <path class="fill" d="M0,78 L0,72 L46,66 L93,70 L140,52 L186,58 L233,40 L280,46 L326,30 L373,34 L420,18 L466,24 L513,10 L560,16 L560,96 L0,96 Z"/>
+            <path class="line" d="M0,72 L46,66 L93,70 L140,52 L186,58 L233,40 L280,46 L326,30 L373,34 L420,18 L466,24 L513,10 L560,16"/>
+          </svg>
+        </div>
+
+        <!-- AI stream side -->
+        <div class="card stream">
+          <div class="stream-h"><h3>Workflow stream</h3><span id="pending-count">3 awaiting you</span></div>
+          <div class="feed" id="feed">
+            <article class="exec" data-id="1">
+              <div class="exec-top"><span class="tag"><span class="pip"></span>accounting</span><span class="conf">94%</span></div>
+              <p>Draft invoice — Acme Corp · ৳5,000 · standard 10% Q3 discount applied · ready to text their purchasing head.</p>
+              <div class="exec-foot"><span class="time">2m ago</span><div class="acts"><button class="b-ghost" data-act="reject">Dismiss</button><button class="b-solid" data-act="approve">Run</button></div></div>
+            </article>
+            <article class="exec" data-id="2">
+              <div class="exec-top"><span class="tag"><span class="pip"></span>logistics</span><span class="conf">88%</span></div>
+              <p>Reorder 240 pairs — SKU <span style="font-family:var(--mono);font-size:12px">CAP-SNAP-BLK</span>. Vendor lead-time spiked 6→11 days; you'll stock out in 9.</p>
+              <div class="exec-foot"><span class="time">6m ago</span><div class="acts"><button class="b-ghost" data-act="reject">Dismiss</button><button class="b-solid" data-act="approve">Run</button></div></div>
+            </article>
+            <article class="exec" data-id="3">
+              <div class="exec-top"><span class="tag"><span class="pip"></span>marketing</span><span class="conf">90%</span></div>
+              <p>One launch post for the new sandal line — auto-formatted for Instagram, TikTok, Facebook &amp; the blog. Preview before it goes live.</p>
+              <div class="exec-foot"><span class="time">12m ago</span><div class="acts"><button class="b-ghost" data-act="reject">Dismiss</button><button class="b-solid" data-act="approve">Run</button></div></div>
+            </article>
+            <article class="exec" data-id="4">
+              <div class="exec-top"><span class="tag"><span class="pip"></span>catalog</span><span class="conf">91%</span></div>
+              <p>Scanner shot recognized as <b style="font-family:var(--mono);font-size:12px">snapback</b> — tagged, priced, listed to TikTok Shop &amp; website.</p>
+              <div class="exec-foot"><span class="time">18m ago</span><span class="done-tag">✓ done · undo</span></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- CONNECTORS ---------- -->
+    <section class="view hidden" data-pane="connectors">
+      <p class="eyebrow">Universal communication matrix</p>
+      <h1 class="h-title">Connectors</h1>
+      <p class="h-sub">Every channel feeds one stream. Connect once — messages, comments, orders and DMs land in the same inbox and the same agents answer them.</p>
+      <div class="grid-co" id="co-grid"></div>
+    </section>
+
+    <!-- ---------- INBOX ---------- -->
+    <section class="view hidden" data-pane="inbox">
+      <p class="eyebrow">One timeline · all channels</p>
+      <h1 class="h-title">Unified inbox</h1>
+      <p class="h-sub">WhatsApp, Messenger, Instagram, TikTok and email — stitched into one thread per customer. The AI drafts; you send.</p>
+      <div class="inbox" id="inbox"></div>
+    </section>
+
+    <!-- ---------- MODULES ---------- -->
+    <section class="view hidden" data-pane="modules">
+      <p class="eyebrow">Odoo's surface · none of its weight</p>
+      <h1 class="h-title">Every module, agent-first</h1>
+      <p class="h-sub">No 40-icon grid. Each module is a quiet surface with a background agent doing the data entry for you.</p>
+      <div class="mod-grid" id="mod-grid"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ========================= PALETTE ========================= -->
+<div class="overlay" id="overlay">
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Command bar">
+    <div class="p-input-wrap">
+      <span class="chev">›</span>
+      <input class="p-input" id="p-input" placeholder="Draft an invoice, reorder stock, post a launch…" autocomplete="off"/>
+      <kbd>esc</kbd>
+    </div>
+    <div class="p-list" id="p-list"></div>
+  </div>
+</div>
+
+<!-- ========================= TOAST ========================= -->
+<div class="toast" id="toast">
+  <div class="ts-ic">◆</div>
+  <div>
+    <div class="ts-l">Insight</div>
+    <div class="ts-t" id="toast-text">Supplier lead time just jumped 40%. Reorder card added to your stream.</div>
+  </div>
+  <button class="ts-x" id="toast-x">✕</button>
+</div>
+
+<script>
+/* ============================================================ DATA */
+const CONNECTORS = [
+  ["WhatsApp Business","Messaging","#25D366","WA",true],
+  ["Messenger","Messaging","#0084FF","M",true],
+  ["Instagram","Social · DM","#E1306C","IG",true],
+  ["Facebook Page","Social · Comments","#1877F2","f",true],
+  ["TikTok Shop","Commerce","#000000","TT",true],
+  ["X (Twitter)","Social","#111111","X",false],
+  ["LinkedIn","Social · B2B","#0A66C2","in",false],
+  ["Telegram","Messaging","#229ED9","TG",true],
+  ["Twilio SMS","Messaging","#F22F46","SMS",false],
+  ["Email · IMAP/SMTP","Mail","#5B6470","@",true],
+  ["Google Merchant","Commerce feed","#4285F4","G",false],
+  ["YouTube","Social · Video","#FF0000","YT",false],
+  ["Pinterest","Social · Discovery","#E60023","P",false],
+  ["Viber","Messaging","#7360F2","V",false],
+  ["Shopify","Commerce","#95BF47","S",false],
+  ["Website storefront","Owned channel","#2438e8","W",true],
+];
+
+const INBOX = [
+  ["Rahima K.","WhatsApp","#25D366","RK","এই স্যান্ডেলটা কি ৩৮ সাইজে আছে? দাম কত?","check_stock","Size 38 in stock (7 pairs, hidden). Drafted: \"হ্যাঁ আছে! ৳890 — অর্ডার করতে নাম-ঠিকানা দিন 😊\"","just now"],
+  ["@sneaker_bd","Instagram","#E1306C","SB","Comment: price? 🔥","comment_to_dm","Auto-DM sent with catalogue + order link. Lead logged.","3m"],
+  ["Tanvir H.","Messenger","#0084FF","TH","bKash done — TXN AB12CD34EF","payment_match","Matched to order ORD-7F2A · marked paid · courier booking suggested.","8m"],
+  ["procurement@acme.co","Email","#5B6470","AC","Need 200 pairs, net-30, your best price.","create_quote","Drafted B2B quote ৳1,62,000 w/ 10% tier discount. Awaiting your approve.","21m"],
+  ["@hypebeast_dhk","TikTok","#000000","HD","DM: do you ship outside Dhaka?","answer_faq","Replied from your saved Q&A: \"Yes — 3–5 days, ৳120 outside Dhaka.\"","34m"],
+];
+
+const MODULES = [
+  ["01","Finance & ledger","Real-time double-entry. Sales, stock and payroll post their own journal entries in the background.","Smart reconciliation"],
+  ["02","Inventory & MRP","FIFO/FEFO routing, lot tracing, shop-floor Kanban. Reorders fire before you run dry.","Predictive reorder"],
+  ["03","Sales & CRM","One contact, every channel. Leads scored on real conversion history and routed automatically.","Lead scoring"],
+  ["04","Point of Sale","Runs offline, syncs on reconnect. Combos, kitchen displays, delivery-app hooks.","Offline-first"],
+  ["05","Websites","Describe a page in plain Bangla or English — get a fast headless storefront, SSG-built.","Generative pages"],
+  ["06","Marketing","One draft → tone-matched to every platform, translated, cross-posted, tracked as one metric.","Auto cross-post"],
+  ["07","People & HR","Geofenced clock-ins flow straight to payroll. Overtime and shift premiums computed for you.","Auto payroll"],
+  ["08","Recruitment","Resumes parsed and ranked, voice interviews transcribed and summarized.","Resume parsing"],
+  ["09","Helpdesk","Tiered SLAs, ticket ageing, auto-escalation, instant CSAT on close.","SLA autopilot"],
+  ["10","Field service","Mobile routing, sign-on-glass, invoice on the spot.","Live dispatch"],
+  ["11","Vision core","cap-recognizer tags any product photo from a scanner, storefront or DM.","fastai / PyTorch"],
+  ["12","Spreadsheets","Type =AI_FORECAST(A1:A12,\"pessimistic\") and get a live cash-flow projection in the cell.","In-cell inference"],
+];
+
+const CMDS = [
+  ["Drafts",[
+    ["›","Draft an invoice for Acme Corp, ৳5,000, 10% Q3 discount","accounting"],
+    ["›","Post the new sandal line to every channel","marketing"],
+    ["›","Reply to every unread DM from saved Q&A","support"],
+  ]],
+  ["Navigate",[
+    ["⊞","Open unified inbox","inbox"],
+    ["⊞","Open connectors","connectors"],
+    ["⊞","Open finance ledger","modules"],
+  ]],
+  ["Ask",[
+    ["?","What's my stock at risk this week?","analytics"],
+    ["?","Which leads are most likely to convert?","analytics"],
+  ]],
+];
+
+/* ============================================================ RENDER */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+
+function glyphColor(hex){return hex==="#000000"||hex==="#111111";}
+
+$("#co-grid").innerHTML = CONNECTORS.map(([n,c,col,g,linked])=>`
+  <div class="co ${linked?'linked':''}">
+    <div class="co-top">
+      <span class="glyph" style="background:${col}">${g}</span>
+      <span class="status"><span class="l"></span>${linked?'Connected':'Available'}</span>
+    </div>
+    <div><div class="co-name">${n}</div><div class="co-cat">${c}</div></div>
+    <button class="co-btn">${linked?'Manage':'Connect'}</button>
+  </div>`).join("");
+
+$("#inbox").innerHTML = INBOX.map(([who,via,col,ini,txt,intent,ai,t])=>`
+  <div class="msg">
+    <span class="ch" style="background:${col}">${ini}</span>
+    <div class="msg-body">
+      <div class="who">${who} <span class="via">${via}</span></div>
+      <div class="txt">${txt}</div>
+      <div class="ai"><b>agent · ${intent}</b>${ai}</div>
+    </div>
+    <div class="msg-meta">${t}</div>
+  </div>`).join("");
+
+$("#mod-grid").innerHTML = MODULES.map(([n,h,p,chip])=>`
+  <div class="mod">
+    <h4><span class="n">${n}</span>${h}</h4>
+    <p>${p}</p>
+    <span class="ai-chip">◆ ${chip}</span>
+  </div>`).join("");
+
+function renderPalette(filter=""){
+  const f=filter.toLowerCase();
+  let html="";
+  CMDS.forEach(([group,items])=>{
+    const hits=items.filter(([ic,label])=>label.toLowerCase().includes(f));
+    if(!hits.length)return;
+    html+=`<div class="p-group">${group}</div>`;
+    hits.forEach(([ic,label,tag])=>{
+      html+=`<button class="p-item" data-tag="${tag}"><span class="ic">${ic}</span>${label}<span class="arrow">↵</span></button>`;
+    });
+  });
+  $("#p-list").innerHTML = html || `<div class="p-group">No match — press ↵ to send as a command</div>`;
+}
+renderPalette();
+
+/* ============================================================ NAV */
+function show(view){
+  $$(".view").forEach(v=>v.classList.toggle("hidden",v.dataset.pane!==view));
+  $$(".rail-item").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+  $(".main").scrollTo({top:0,behavior:"smooth"});
+}
+$$(".rail-item").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
+
+/* ============================================================ THEME */
+function toggleTheme(){
+  const h=document.documentElement;
+  h.dataset.theme = h.dataset.theme==="light"?"dark":"light";
+}
+["#theme","#theme-2"].forEach(s=>$(s).addEventListener("click",toggleTheme));
+
+/* ============================================================ PALETTE OPEN/CLOSE */
+const overlay=$("#overlay"), pInput=$("#p-input");
+function openPal(){overlay.classList.add("open");pInput.value="";renderPalette();setTimeout(()=>pInput.focus(),30);}
+function closePal(){overlay.classList.remove("open");}
+$("#spine-trigger").addEventListener("click",openPal);
+$("#open-pal").addEventListener("click",openPal);
+overlay.addEventListener("click",e=>{if(e.target===overlay)closePal();});
+pInput.addEventListener("input",e=>renderPalette(e.target.value));
+$("#p-list").addEventListener("click",e=>{
+  const item=e.target.closest(".p-item"); if(!item)return;
+  closePal();
+  const tag=item.dataset.tag;
+  if(["inbox","connectors","modules"].includes(tag)) show(tag);
+  else sendCommand(item.textContent.replace("↵","").trim());
+});
+
+/* POST the command to the backend; create a real workflow card.
+   Falls back to a local toast if the server isn't running. */
+async function sendCommand(text){
+  fireToast("Sending to agent: \""+text+"\"…");
+  try{
+    const r=await fetch("/api/command",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+    const d=await r.json();
+    fireToast("Agent "+(d.agent||"")+" drafted a card: "+(d.summary||text));
+  }catch(_){
+    fireToast("Queued locally (backend offline). Card would appear in your stream.");
+  }
+}
+document.addEventListener("keydown",e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();overlay.classList.contains("open")?closePal():openPal();}
+  if(e.key==="Escape")closePal();
+  if(e.key==="Enter"&&overlay.classList.contains("open")&&pInput.value.trim()){closePal();sendCommand(pInput.value.trim());}
+});
+
+/* ============================================================ EXEC CARDS */
+$("#feed").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-act]"); if(!btn)return;
+  const card=btn.closest(".exec"); const act=btn.dataset.act;
+  const foot=card.querySelector(".exec-foot");
+  if(act==="approve"){
+    foot.innerHTML=`<span class="time">${card.querySelector('.time').textContent}</span><span class="done-tag">running…</span>`;
+    setTimeout(()=>foot.querySelector(".done-tag").textContent="✓ done · undo",1300);
+  }else{
+    card.style.opacity=".4"; foot.innerHTML=`<span class="time">${card.querySelector('.time')?.textContent||''}</span><span class="done-tag">dismissed</span>`;
+  }
+  updateCount();
+});
+function updateCount(){
+  const open=$$("#feed .exec").filter?$$("#feed .exec"):[...document.querySelectorAll("#feed .exec")];
+  const n=[...document.querySelectorAll("#feed .b-solid")].length;
+  $("#pending-count").textContent = n+" awaiting you";
+}
+
+/* ============================================================ TOAST */
+const toast=$("#toast");
+function fireToast(msg){$("#toast-text").textContent=msg;toast.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>toast.classList.remove("show"),5200);}
+$("#toast-x").addEventListener("click",()=>toast.classList.remove("show"));
+setTimeout(()=>fireToast("Supplier lead time just jumped 40%. A reorder card is waiting in your stream."),3200);
+</script>
+</body>
+</html>
